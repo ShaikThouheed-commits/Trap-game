@@ -1,0 +1,2352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pixel Peril - Mobile Platformer</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            touch-action: manipulation;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0a1a 0%, #1a1a2e 100%);
+            color: #fff;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            position: fixed;
+        }
+        
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+        }
+        
+        .screen.active {
+            display: flex;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        /* Loading Screen */
+        #loading-screen {
+            justify-content: center;
+            align-items: center;
+            background: #0a0a1a;
+        }
+        
+        .loading-container {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .loading-title {
+            font-size: 3.5rem;
+            font-weight: 900;
+            color: #ff4757;
+            text-shadow: 0 0 20px rgba(255, 71, 87, 0.7);
+            margin-bottom: 10px;
+            letter-spacing: 3px;
+        }
+        
+        .loading-subtitle {
+            font-size: 1.2rem;
+            color: #aaa;
+            margin-bottom: 40px;
+        }
+        
+        .loading-bar {
+            width: 300px;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            overflow: hidden;
+            margin: 0 auto 20px;
+        }
+        
+        .loading-progress {
+            height: 100%;
+            background: linear-gradient(90deg, #ff4757, #ff3838);
+            width: 0%;
+            border-radius: 5px;
+            transition: width 0.3s ease;
+        }
+        
+        .loading-tip {
+            color: #777;
+            font-size: 0.9rem;
+            margin-top: 30px;
+            font-style: italic;
+        }
+        
+        /* Main Menu */
+        .menu-header {
+            text-align: center;
+            padding: 40px 20px 20px;
+        }
+        
+        .menu-title {
+            font-size: 4rem;
+            font-weight: 900;
+            color: #fff;
+            text-shadow: 0 0 15px rgba(255, 71, 87, 0.8);
+            margin-bottom: 5px;
+            letter-spacing: 4px;
+        }
+        
+        .menu-subtitle {
+            font-size: 1.2rem;
+            color: #aaa;
+            margin-bottom: 30px;
+        }
+        
+        .menu-buttons {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            padding: 20px;
+        }
+        
+        .menu-btn {
+            width: 80%;
+            max-width: 400px;
+            height: 80px;
+            background: linear-gradient(135deg, rgba(255, 71, 87, 0.2), rgba(255, 56, 56, 0.1));
+            border: 2px solid rgba(255, 71, 87, 0.5);
+            border-radius: 15px;
+            color: #fff;
+            font-size: 1.8rem;
+            font-weight: bold;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .menu-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.7s ease;
+        }
+        
+        .menu-btn:hover::before {
+            left: 100%;
+        }
+        
+        .menu-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
+            border-color: rgba(255, 71, 87, 0.8);
+            background: linear-gradient(135deg, rgba(255, 71, 87, 0.3), rgba(255, 56, 56, 0.2));
+        }
+        
+        .menu-btn:active {
+            transform: translateY(0);
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        .btn-play {
+            border-color: rgba(52, 152, 219, 0.5);
+            background: linear-gradient(135deg, rgba(52, 152, 219, 0.2), rgba(41, 128, 185, 0.1));
+        }
+        
+        .btn-play:hover {
+            border-color: rgba(52, 152, 219, 0.8);
+            background: linear-gradient(135deg, rgba(52, 152, 219, 0.3), rgba(41, 128, 185, 0.2));
+        }
+        
+        .btn-levels {
+            border-color: rgba(46, 204, 113, 0.5);
+            background: linear-gradient(135deg, rgba(46, 204, 113, 0.2), rgba(39, 174, 96, 0.1));
+        }
+        
+        .btn-levels:hover {
+            border-color: rgba(46, 204, 113, 0.8);
+            background: linear-gradient(135deg, rgba(46, 204, 113, 0.3), rgba(39, 174, 96, 0.2));
+        }
+        
+        .btn-settings {
+            border-color: rgba(155, 89, 182, 0.5);
+            background: linear-gradient(135deg, rgba(155, 89, 182, 0.2), rgba(142, 68, 173, 0.1));
+        }
+        
+        .btn-settings:hover {
+            border-color: rgba(155, 89, 182, 0.8);
+            background: linear-gradient(135deg, rgba(155, 89, 182, 0.3), rgba(142, 68, 173, 0.2));
+        }
+        
+        .btn-subtext {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.7);
+            margin-top: 5px;
+            font-weight: normal;
+        }
+        
+        .menu-footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        /* Level Select Screen */
+        .level-select-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .back-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            font-size: 1.5rem;
+            transition: all 0.3s ease;
+        }
+        
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.1);
+        }
+        
+        .level-select-title {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #fff;
+            text-align: center;
+        }
+        
+        .levels-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+        
+        .levels-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 15px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .level-card {
+            aspect-ratio: 1;
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            border: 3px solid transparent;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .level-card.locked {
+            filter: grayscale(70%);
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+        
+        .level-card.unlocked:hover:not(.locked) {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .level-card.completed {
+            border-color: #2ecc71;
+            background: linear-gradient(135deg, #27ae60, #2ecc71);
+        }
+        
+        .level-card.current {
+            border-color: #ff4757;
+            background: linear-gradient(135deg, #ff4757, #ff3838);
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 10px rgba(255, 71, 87, 0.5); }
+            50% { box-shadow: 0 0 20px rgba(255, 71, 87, 0.8); }
+            100% { box-shadow: 0 0 10px rgba(255, 71, 87, 0.5); }
+        }
+        
+        .level-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .level-name {
+            font-size: 0.8rem;
+            text-align: center;
+            padding: 0 5px;
+        }
+        
+        .level-stats {
+            position: absolute;
+            bottom: 5px;
+            right: 5px;
+            font-size: 0.7rem;
+            color: #ffa502;
+        }
+        
+        .level-lock {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2rem;
+            color: rgba(255, 255, 255, 0.5);
+        }
+        
+        .progress-container {
+            padding: 15px 20px;
+            background: rgba(0, 0, 0, 0.2);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .progress-text {
+            text-align: center;
+            color: #aaa;
+            margin-bottom: 10px;
+        }
+        
+        .progress-bar {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff4757, #ffa502);
+            width: 0%;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+        
+        /* Game Screen */
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .game-stats {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .stat {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .stat-icon {
+            font-size: 1.2rem;
+        }
+        
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #ffa502;
+        }
+        
+        .game-controls-top {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .game-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            font-size: 1.5rem;
+            transition: all 0.3s ease;
+        }
+        
+        .game-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.1);
+        }
+        
+        .game-container {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            background: #1a1a2e;
+        }
+        
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: #0a0a1a;
+        }
+        
+        .game-controls-bottom {
+            height: 150px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+        }
+        
+        .dpad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 5px;
+            width: 150px;
+            height: 150px;
+        }
+        
+        .dpad-btn {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            color: white;
+            cursor: pointer;
+            transition: all 0.1s ease;
+            border: none;
+            outline: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+        }
+        
+        .dpad-btn:active {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(0.95);
+        }
+        
+        .dpad-up {
+            grid-column: 2;
+            grid-row: 1;
+        }
+        
+        .dpad-left {
+            grid-column: 1;
+            grid-row: 2;
+        }
+        
+        .dpad-center {
+            grid-column: 2;
+            grid-row: 2;
+            background: transparent;
+        }
+        
+        .dpad-right {
+            grid-column: 3;
+            grid-row: 2;
+        }
+        
+        .dpad-down {
+            grid-column: 2;
+            grid-row: 3;
+        }
+        
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .action-btn {
+            width: 120px;
+            height: 60px;
+            background: linear-gradient(135deg, rgba(255, 71, 87, 0.8), rgba(255, 56, 56, 0.7));
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+            outline: none;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+        
+        .action-btn:active {
+            transform: scale(0.95);
+            background: linear-gradient(135deg, rgba(255, 71, 87, 1), rgba(255, 56, 56, 0.9));
+        }
+        
+        .action-btn.restart {
+            background: linear-gradient(135deg, rgba(52, 152, 219, 0.8), rgba(41, 128, 185, 0.7));
+        }
+        
+        .action-btn.restart:active {
+            background: linear-gradient(135deg, rgba(52, 152, 219, 1), rgba(41, 128, 185, 0.9));
+        }
+        
+        .action-subtext {
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.7);
+            margin-top: 2px;
+            font-weight: normal;
+        }
+        
+        /* Pause Overlay */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+        
+        .overlay.active {
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .pause-menu, .level-complete-menu {
+            background: linear-gradient(135deg, #0f0c29, #302b63);
+            border-radius: 20px;
+            padding: 40px;
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+            border: 3px solid #ff4757;
+            box-shadow: 0 0 30px rgba(255, 71, 87, 0.5);
+        }
+        
+        .pause-title {
+            font-size: 3rem;
+            color: #ff4757;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px rgba(255, 71, 87, 0.5);
+        }
+        
+        .pause-subtitle {
+            font-size: 1.2rem;
+            color: #aaa;
+            margin-bottom: 30px;
+        }
+        
+        .pause-stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 40px;
+        }
+        
+        .pause-stat {
+            text-align: center;
+        }
+        
+        .pause-stat-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #ffa502;
+        }
+        
+        .pause-stat-label {
+            font-size: 1rem;
+            color: #aaa;
+            margin-top: 5px;
+        }
+        
+        .pause-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .pause-btn {
+            padding: 18px;
+            border-radius: 10px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+            outline: none;
+        }
+        
+        .pause-btn.resume {
+            background: linear-gradient(135deg, #ff4757, #ff3838);
+            color: white;
+        }
+        
+        .pause-btn.resume:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(255, 71, 87, 0.4);
+        }
+        
+        .pause-btn.menu {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .pause-btn.menu:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-3px);
+        }
+        
+        .level-complete-title {
+            font-size: 2.5rem;
+            color: #2ecc71;
+            margin-bottom: 10px;
+        }
+        
+        .level-complete-text {
+            font-size: 1.5rem;
+            color: #fff;
+            margin-bottom: 20px;
+        }
+        
+        /* Settings Screen */
+        .settings-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+            width: 100%;
+        }
+        
+        .settings-section {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .settings-title {
+            font-size: 1.5rem;
+            color: #ffa502;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .settings-option {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .settings-label {
+            font-size: 1.1rem;
+            color: #fff;
+        }
+        
+        .settings-value {
+            font-size: 1.1rem;
+            color: #aaa;
+        }
+        
+        .slider-container {
+            flex: 1;
+            margin-left: 20px;
+        }
+        
+        .slider {
+            width: 100%;
+            height: 10px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            outline: none;
+        }
+        
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            background: #ff4757;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(255, 71, 87, 0.5);
+        }
+        
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 30px;
+        }
+        
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 34px;
+            transition: .4s;
+        }
+        
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 22px;
+            width: 22px;
+            left: 4px;
+            bottom: 4px;
+            background: #aaa;
+            border-radius: 50%;
+            transition: .4s;
+        }
+        
+        input:checked + .toggle-slider {
+            background: rgba(255, 71, 87, 0.5);
+        }
+        
+        input:checked + .toggle-slider:before {
+            transform: translateX(30px);
+            background: #ff4757;
+        }
+        
+        .settings-btn {
+            padding: 15px;
+            border-radius: 10px;
+            background: rgba(255, 71, 87, 0.2);
+            color: white;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid rgba(255, 71, 87, 0.5);
+            margin-top: 10px;
+            width: 100%;
+        }
+        
+        .settings-btn:hover {
+            background: rgba(255, 71, 87, 0.3);
+            transform: translateY(-3px);
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .menu-title {
+                font-size: 3rem;
+            }
+            
+            .levels-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            
+            .dpad {
+                width: 130px;
+                height: 130px;
+            }
+            
+            .action-btn {
+                width: 100px;
+                height: 50px;
+                font-size: 1rem;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .menu-title {
+                font-size: 2.5rem;
+            }
+            
+            .menu-btn {
+                height: 70px;
+                font-size: 1.5rem;
+            }
+            
+            .levels-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .level-select-title {
+                font-size: 1.5rem;
+            }
+            
+            .game-controls-bottom {
+                height: 130px;
+                padding: 15px;
+            }
+            
+            .dpad {
+                width: 110px;
+                height: 110px;
+            }
+            
+            .action-btn {
+                width: 90px;
+                height: 45px;
+                font-size: 0.9rem;
+            }
+            
+            .pause-menu, .level-complete-menu {
+                padding: 30px 20px;
+            }
+            
+            .pause-title {
+                font-size: 2.5rem;
+            }
+        }
+        
+        @media (max-height: 700px) {
+            .menu-header {
+                padding: 20px 20px 10px;
+            }
+            
+            .menu-title {
+                font-size: 2.5rem;
+            }
+            
+            .menu-buttons {
+                gap: 15px;
+            }
+            
+            .menu-btn {
+                height: 65px;
+                font-size: 1.5rem;
+            }
+            
+            .game-controls-bottom {
+                height: 120px;
+            }
+        }
+        
+        /* Vibration effect */
+        @keyframes vibrate {
+            0% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            80% { transform: translate(2px, -2px); }
+            100% { transform: translate(0); }
+        }
+        
+        .vibrate {
+            animation: vibrate 0.2s linear;
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="screen active">
+        <div class="loading-container">
+            <div class="loading-title">PIXEL PERIL</div>
+            <div class="loading-subtitle">Loading devilish challenges...</div>
+            <div class="loading-bar">
+                <div id="loading-progress" class="loading-progress"></div>
+            </div>
+            <div id="loading-tip" class="loading-tip">Tip: Watch out for spikes!</div>
+        </div>
+    </div>
+    
+    <!-- Main Menu -->
+    <div id="menu-screen" class="screen">
+        <div class="menu-header">
+            <div class="menu-title">PIXEL PERIL</div>
+            <div class="menu-subtitle">Every pixel wants you dead</div>
+        </div>
+        
+        <div class="menu-buttons">
+            <div id="play-btn" class="menu-btn btn-play">
+                PLAY
+                <div class="btn-subtext">Start your doom</div>
+            </div>
+            <div id="levels-btn" class="menu-btn btn-levels">
+                LEVEL SELECT
+                <div class="btn-subtext">Choose your fate</div>
+            </div>
+            <div id="settings-btn" class="menu-btn btn-settings">
+                SETTINGS
+                <div class="btn-subtext">Tweak the pain</div>
+            </div>
+        </div>
+        
+        <div class="menu-footer">
+            Touch controls optimized for mobile | Made with frustration
+        </div>
+    </div>
+    
+    <!-- Level Select Screen -->
+    <div id="level-select-screen" class="screen">
+        <div class="level-select-header">
+            <div id="level-back-btn" class="back-btn">
+                <i class="fas fa-arrow-left"></i>
+            </div>
+            <div class="level-select-title">SELECT LEVEL</div>
+            <div style="width: 50px;"></div> <!-- Spacer for alignment -->
+        </div>
+        
+        <div class="levels-container">
+            <div id="levels-grid" class="levels-grid">
+                <!-- Levels will be generated here -->
+            </div>
+        </div>
+        
+        <div class="progress-container">
+            <div id="progress-text" class="progress-text">0 of 10 levels unlocked</div>
+            <div class="progress-bar">
+                <div id="progress-fill" class="progress-fill"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Game Screen -->
+    <div id="game-screen" class="screen">
+        <div class="game-header">
+            <div class="game-stats">
+                <div class="stat">
+                    <div class="stat-icon">📈</div>
+                    <div id="level-display" class="stat-value">1</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-icon">💀</div>
+                    <div id="death-count" class="stat-value">0</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-icon">⏱️</div>
+                    <div id="time-display" class="stat-value">0</div>
+                </div>
+            </div>
+            
+            <div class="game-controls-top">
+                <div id="pause-btn" class="game-btn">
+                    <i class="fas fa-pause"></i>
+                </div>
+                <div id="game-back-btn" class="game-btn">
+                    <i class="fas fa-home"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="game-container">
+            <canvas id="gameCanvas"></canvas>
+            
+            <!-- Pause Overlay -->
+            <div id="pause-overlay" class="overlay">
+                <div class="pause-menu">
+                    <div class="pause-title">PAUSED</div>
+                    <div id="pause-subtitle" class="pause-subtitle">Level 1: First Steps</div>
+                    
+                    <div class="pause-stats">
+                        <div class="pause-stat">
+                            <div id="pause-deaths" class="pause-stat-value">0</div>
+                            <div class="pause-stat-label">Deaths</div>
+                        </div>
+                        <div class="pause-stat">
+                            <div id="pause-time" class="pause-stat-value">0s</div>
+                            <div class="pause-stat-label">Time</div>
+                        </div>
+                    </div>
+                    
+                    <div class="pause-buttons">
+                        <button id="resume-btn" class="pause-btn resume">RESUME</button>
+                        <button id="menu-from-game-btn" class="pause-btn menu">MAIN MENU</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Level Complete Overlay -->
+            <div id="complete-overlay" class="overlay">
+                <div class="level-complete-menu">
+                    <div class="level-complete-title">LEVEL COMPLETE!</div>
+                    <div id="complete-text" class="level-complete-text">You survived First Steps!</div>
+                    
+                    <div class="pause-stats">
+                        <div class="pause-stat">
+                            <div id="complete-deaths" class="pause-stat-value">0</div>
+                            <div class="pause-stat-label">Deaths</div>
+                        </div>
+                        <div class="pause-stat">
+                            <div id="complete-time" class="pause-stat-value">0s</div>
+                            <div class="pause-stat-label">Time</div>
+                        </div>
+                    </div>
+                    
+                    <div class="pause-buttons">
+                        <button id="next-level-btn" class="pause-btn resume">NEXT LEVEL</button>
+                        <button id="menu-from-complete-btn" class="pause-btn menu">LEVEL SELECT</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="game-controls-bottom">
+            <!-- D-Pad for movement -->
+            <div class="dpad">
+                <button id="btn-up" class="dpad-btn dpad-up">↑</button>
+                <button id="btn-left" class="dpad-btn dpad-left">←</button>
+                <div class="dpad-center"></div>
+                <button id="btn-right" class="dpad-btn dpad-right">→</button>
+                <button id="btn-down" class="dpad-btn dpad-down">↓</button>
+            </div>
+            
+            <!-- Action buttons -->
+            <div class="action-buttons">
+                <button id="jump-btn" class="action-btn">
+                    JUMP
+                    <div class="action-subtext">Space / Up</div>
+                </button>
+                <button id="restart-btn" class="action-btn restart">
+                    RESTART
+                    <div class="action-subtext">R Key</div>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Settings Screen -->
+    <div id="settings-screen" class="screen">
+        <div class="level-select-header">
+            <div id="settings-back-btn" class="back-btn">
+                <i class="fas fa-arrow-left"></i>
+            </div>
+            <div class="level-select-title">SETTINGS</div>
+            <div style="width: 50px;"></div>
+        </div>
+        
+        <div class="settings-container">
+            <div class="settings-section">
+                <div class="settings-title">Game Settings</div>
+                
+                <div class="settings-option">
+                    <div class="settings-label">Sound Effects</div>
+                    <label class="toggle-switch">
+                        <input id="sound-toggle" type="checkbox" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                
+                <div class="settings-option">
+                    <div class="settings-label">Vibration</div>
+                    <label class="toggle-switch">
+                        <input id="vibration-toggle" type="checkbox" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                
+                <div class="settings-option">
+                    <div class="settings-label">Controls Sensitivity</div>
+                    <div class="slider-container">
+                        <input id="sensitivity-slider" type="range" min="1" max="10" value="5" class="slider">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="settings-section">
+                <div class="settings-title">Game Data</div>
+                
+                <div class="settings-option">
+                    <div class="settings-label">Total Deaths</div>
+                    <div id="total-deaths" class="settings-value">0</div>
+                </div>
+                
+                <div class="settings-option">
+                    <div class="settings-label">Levels Completed</div>
+                    <div id="completed-levels" class="settings-value">0/10</div>
+                </div>
+                
+                <div class="settings-option">
+                    <div class="settings-label">Play Time</div>
+                    <div id="play-time" class="settings-value">0m</div>
+                </div>
+                
+                <button id="reset-data-btn" class="settings-btn">RESET GAME DATA</button>
+            </div>
+            
+            <div class="settings-section">
+                <div class="settings-title">About</div>
+                <div style="color: #aaa; line-height: 1.5; margin-bottom: 15px;">
+                    Pixel Peril is a challenging platformer where every pixel is trying to kill you. 
+                    Navigate through devilish traps to reach the flag. Complete levels to unlock new challenges.
+                </div>
+                <div style="color: #777; font-size: 0.9rem;">
+                    Version 1.0.0 | Made with HTML5, CSS3 & JavaScript
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game Configuration
+        const CONFIG = {
+            canvasWidth: 800,
+            canvasHeight: 500,
+            gravity: 0.8,
+            playerSpeed: 7,
+            jumpForce: -16,
+            colors: {
+                player: '#3498db',
+                ground: '#2c3e50',
+                danger: '#e74c3c',
+                goal: '#2ecc71',
+                spike: '#c0392b',
+                moving: '#f39c12',
+                background: '#1a1a2e',
+                saw: '#9b59b6',
+                lava: '#e67e22',
+                bounce: '#1abc9c'
+            },
+            levels: [
+                {
+                    id: 1,
+                    name: "First Steps",
+                    spawn: {x: 100, y: 400},
+                    goal: {x: 700, y: 380},
+                    platforms: [
+                        {x: 0, y: 450, width: 800, height: 50},
+                        {x: 200, y: 350, width: 100, height: 20},
+                        {x: 400, y: 300, width: 100, height: 20},
+                        {x: 600, y: 350, width: 100, height: 20}
+                    ],
+                    dangers: [],
+                    movingPlatforms: [],
+                    saws: [],
+                    bouncingPlatforms: [],
+                    difficulty: 1
+                },
+                {
+                    id: 2,
+                    name: "Spike Alley",
+                    spawn: {x: 100, y: 400},
+                    goal: {x: 750, y: 150},
+                    platforms: [
+                        {x: 0, y: 450, width: 800, height: 50},
+                        {x: 150, y: 350, width: 80, height: 20},
+                        {x: 300, y: 300, width: 80, height: 20},
+                        {x: 450, y: 250, width: 80, height: 20},
+                        {x: 600, y: 200, width: 80, height: 20},
+                        {x: 750, y: 150, width: 80, height: 20}
+                    ],
+                    dangers: [
+                        {x: 200, y: 330, width: 50, height: 20, type: 'spike'},
+                        {x: 350, y: 280, width: 50, height: 20, type: 'spike'},
+                        {x: 500, y: 230, width: 50, height: 20, type: 'spike'},
+                        {x: 650, y: 180, width: 50, height: 20, type: 'spike'}
+                    ],
+                    movingPlatforms: [],
+                    saws: [],
+                    bouncingPlatforms: [],
+                    difficulty: 2
+                },
+                {
+                    id: 3,
+                    name: "Moving Menace",
+                    spawn: {x: 100, y: 400},
+                    goal: {x: 750, y: 100},
+                    platforms: [
+                        {x: 0, y: 450, width: 300, height: 50},
+                        {x: 600, y: 450, width: 300, height: 50},
+                        {x: 300, y: 350, width: 100, height: 20}
+                    ],
+                    dangers: [
+                        {x: 300, y: 450, width: 300, height: 50, type: 'lava'}
+                    ],
+                    movingPlatforms: [
+                        {x: 400, y: 250, width: 100, height: 20, speed: 3, range: 200, vertical: false, originalX: 400, originalY: 250, direction: 1}
+                    ],
+                    saws: [],
+                    bouncingPlatforms: [],
+                    difficulty: 2
+                },
+                {
+                    id: 4,
+                    name: "Sawblade Symphony",
+                    spawn: {x: 100, y: 400},
+                    goal: {x: 750, y: 300},
+                    platforms: [
+                        {x: 0, y: 450, width: 800, height: 50},
+                        {x: 150, y: 350, width: 100, height: 20},
+                        {x: 350, y: 300, width: 100, height: 20},
+                        {x: 550, y: 250, width: 100, height: 20},
+                        {x: 750, y: 300, width: 100, height: 20}
+                    ],
+                    dangers: [],
+                    movingPlatforms: [],
+                    saws: [
+                        {x: 200, y: 200, radius: 25, speed: 3, range: 150, vertical: true, originalX: 200, originalY: 200, direction: 1, angle: 0},
+                        {x: 400, y: 100, radius: 25, speed: 2.5, range: 200, vertical: false, originalX: 400, originalY: 100, direction: 1, angle: 0},
+                        {x: 600, y: 150, radius: 25, speed: 2, range: 100, vertical: true, originalX: 600, originalY: 150, direction: 1, angle: 0}
+                    ],
+                    bouncingPlatforms: [],
+                    difficulty: 3
+                },
+                {
+                    id: 5,
+                    name: "Bounce House",
+                    spawn: {x: 100, y: 400},
+                    goal: {x: 750, y: 100},
+                    platforms: [
+                        {x: 0, y: 450, width: 800, height: 50},
+                        {x: 200, y: 350, width: 100, height: 20},
+                        {x: 450, y: 250, width: 100, height: 20},
+                        {x: 700, y: 150, width: 100, height: 20}
+                    ],
+                    dangers: [
+                        {x: 350, y: 450, width: 200, height: 50, type: 'lava'}
+                    ],
+                    movingPlatforms: [],
+                    saws: [],
+                    bouncingPlatforms: [
+                        {x: 300, y: 300, width: 80, height: 20, bouncePower: 20},
+                        {x: 550, y: 200, width: 80, height: 20, bouncePower: 25}
+                    ],
+                    difficulty: 3
+                },
+                {
+                    id: 6,
+                    name: "Precision Jump",
+                    spawn: {x: 100, y: 400},
+                    goal: {x: 750, y: 100},
+                    platforms: [
+                        {x: 0, y: 450, width: 150, height: 50},
+                        {x: 750, y: 450, width: 150, height: 50},
+                        {x: 200, y: 350, width: 60, height: 20},
+                        {x: 300, y: 250, width: 60, height: 20},
+                        {x: 400, y: 200, width: 60, height: 20},
+                        {x: 500, y: 250, width: 60, height: 20},
+                        {x: 600, y: 350, width: 60, height: 20},
+                        {x: 700, y: 100, width: 100, height: 20}
+                    ],
+                    dangers: [
+                        {x: 150, y: 450, width: 600, height: 50, type: 'spike'}
+                    ],
+                    movingPlatforms: [],
+                    saws: [],
+                    bouncingPlatforms: [],
+                    difficulty: 4
+                },
+                {
+                    id: 7,
+                    name: "Gauntlet Run",
+                    spawn: {x: 100, y: 400},
+                    goal: {x: 750, y: 400},
+                    platforms: [
+                        {x: 0, y: 450, width: 800, height: 50},
+                        {x: 150, y: 350, width: 80, height: 20},
+                        {x: 300, y: 300, width: 80, height: 20},
+                        {x: 450, y: 350, width: 80, height: 20},
+                        {x: 600, y: 300, width: 80, height: 20},
+                        {x: 750, y: 400, width: 100, height: 20}
+                    ],
+                    dangers: [
+                        {x: 230, y: 330, width: 70, height: 20, type: 'spike'},
+                        {x: 380, y: 330, width: 70, height: 20, type: 'spike'},
+                        {x: 530, y: 280, width: 70, height: 20, type: 'spike'},
+                        {x: 680, y: 280, width: 70, height: 20, type: 'spike'}
+                    ],
+                    movingPlatforms: [],
+                    saws: [],
+                    bouncingPlatforms: [],
+                    difficulty: 4
+                },
+                {
+                    id: 8,
+                    name: "Elevator Escape",
+                    spawn: {x: 100, y: 400},
+                    goal: {x: 750, y: 100},
+                    platforms: [
+                        {x: 0, y: 450, width: 200, height: 50},
+                        {x: 700, y: 450, width: 200, height: 50},
+                        {x: 750, y: 100, width: 100, height: 20}
+                    ],
+                    dangers: [
+                        {x: 200, y: 450, width: 500, height: 50, type: 'lava'}
+                    ],
+                    movingPlatforms: [
+                        {x: 300, y: 350, width: 100, height: 20, speed: 2, range: 300, vertical: true, originalX: 300, originalY: 350, direction: 1},
+                        {x: 500, y: 200, width: 100, height: 20, speed: 1.5, range: 250, vertical: true, originalX: 500, originalY: 200, direction: 1}
+                    ],
+                    saws: [
+                        {x: 400, y: 250, radius: 20, speed: 2, range: 150, vertical: false, originalX: 400, originalY: 250, direction: 1, angle: 0}
+                    ],
+                    bouncingPlatforms: [],
+                    difficulty: 5
+                },
+                {
+                    id: 9,
+                    name: "The Maze",
+                    spawn: {x: 100, y: 400},
+                    goal: {x: 750, y: 100},
+                    platforms: [
+                        {x: 0, y: 450, width: 800, height: 50},
+                        {x: 0, y: 0, width: 30, height: 450},
+                        {x: 770, y: 0, width: 30, height: 450},
+                        {x: 100, y: 350, width: 150, height: 20},
+                        {x: 300, y: 300, width: 150, height: 20},
+                        {x: 100, y: 200, width: 150, height: 20},
+                        {x: 300, y: 150, width: 150, height: 20},
+                        {x: 500, y: 250, width: 150, height: 20},
+                        {x: 700, y: 200, width: 150, height: 20},
+                        {x: 500, y: 100, width: 150, height: 20},
+                        {x: 750, y: 100, width: 100, height: 20}
+                    ],
+                    dangers: [
+                        {x: 250, y: 280, width: 50, height: 20, type: 'spike'},
+                        {x: 450, y: 230, width: 50, height: 20, type: 'spike'},
+                        {x: 650, y: 180, width: 50, height: 20, type: 'spike'}
+                    ],
+                    movingPlatforms: [],
+                    saws: [],
+                    bouncingPlatforms: [],
+                    difficulty: 5
+                },
+                {
+                    id: 10,
+                    name: "Final Challenge",
+                    spawn: {x: 100, y: 400},
+                    goal: {x: 750, y: 50},
+                    platforms: [
+                        {x: 0, y: 450, width: 800, height: 50},
+                        {x: 150, y: 350, width: 80, height: 20},
+                        {x: 300, y: 250, width: 80, height: 20},
+                        {x: 450, y: 150, width: 80, height: 20},
+                        {x: 600, y: 100, width: 80, height: 20},
+                        {x: 750, y: 50, width: 100, height: 20}
+                    ],
+                    dangers: [
+                        {x: 0, y: 400, width: 800, height: 50, type: 'lava'}
+                    ],
+                    movingPlatforms: [
+                        {x: 200, y: 200, width: 80, height: 20, speed: 2, range: 100, vertical: true, originalX: 200, originalY: 200, direction: 1}
+                    ],
+                    saws: [
+                        {x: 350, y: 100, radius: 25, speed: 3, range: 200, vertical: false, originalX: 350, originalY: 100, direction: 1, angle: 0},
+                        {x: 500, y: 50, radius: 25, speed: 2.5, range: 150, vertical: true, originalX: 500, originalY: 50, direction: 1, angle: 0}
+                    ],
+                    bouncingPlatforms: [
+                        {x: 650, y: 300, width: 80, height: 20, bouncePower: 30}
+                    ],
+                    difficulty: 5
+                }
+            ]
+        };
+
+        // Game State
+        const gameState = {
+            currentLevel: 0,
+            deaths: 0,
+            levelDeaths: 0,
+            startTime: 0,
+            currentTime: 0,
+            isPlaying: false,
+            isPaused: false,
+            keys: {},
+            player: null,
+            platforms: [],
+            dangers: [],
+            movingPlatforms: [],
+            saws: [],
+            bouncingPlatforms: [],
+            goal: null,
+            unlockedLevels: 1,
+            completedLevels: [],
+            levelStats: {},
+            totalDeaths: 0,
+            totalPlayTime: 0,
+            settings: {
+                sound: true,
+                vibration: true,
+                sensitivity: 5
+            }
+        };
+
+        // DOM Elements
+        const screens = {
+            loading: document.getElementById('loading-screen'),
+            menu: document.getElementById('menu-screen'),
+            levelSelect: document.getElementById('level-select-screen'),
+            game: document.getElementById('game-screen'),
+            settings: document.getElementById('settings-screen')
+        };
+
+        const overlays = {
+            pause: document.getElementById('pause-overlay'),
+            complete: document.getElementById('complete-overlay')
+        };
+
+        // Initialize game
+        document.addEventListener('DOMContentLoaded', initGame);
+
+        async function initGame() {
+            // Simulate loading
+            let progress = 0;
+            const loadingInterval = setInterval(() => {
+                progress += Math.random() * 10;
+                if (progress > 100) progress = 100;
+                document.getElementById('loading-progress').style.width = `${progress}%`;
+                
+                const tips = [
+                    "Watch out for spikes!",
+                    "Use double jump for extra height",
+                    "Timing is everything",
+                    "Moving platforms can be tricky",
+                    "Don't rush, plan your moves",
+                    "Bounce pads give you extra height",
+                    "Sawblades rotate and move",
+                    "Complete levels to unlock more"
+                ];
+                const randomTip = tips[Math.floor(Math.random() * tips.length)];
+                document.getElementById('loading-tip').textContent = `Tip: ${randomTip}`;
+                
+                if (progress >= 100) {
+                    clearInterval(loadingInterval);
+                    setTimeout(() => {
+                        loadProgress();
+                        showScreen('menu');
+                    }, 500);
+                }
+            }, 100);
+            
+            // Setup canvas
+            const canvas = document.getElementById('gameCanvas');
+            canvas.width = CONFIG.canvasWidth;
+            canvas.height = CONFIG.canvasHeight;
+            
+            // Setup event listeners
+            setupEventListeners();
+        }
+
+        function loadProgress() {
+            const savedProgress = localStorage.getItem('pixelPerilProgress');
+            if (savedProgress) {
+                try {
+                    const progress = JSON.parse(savedProgress);
+                    gameState.unlockedLevels = progress.unlockedLevels || 1;
+                    gameState.completedLevels = progress.completedLevels || [];
+                    gameState.levelStats = progress.levelStats || {};
+                    gameState.totalDeaths = progress.totalDeaths || 0;
+                    gameState.totalPlayTime = progress.totalPlayTime || 0;
+                    
+                    // Load settings
+                    const savedSettings = localStorage.getItem('pixelPerilSettings');
+                    if (savedSettings) {
+                        gameState.settings = JSON.parse(savedSettings);
+                        updateSettingsUI();
+                    }
+                    
+                    updateSettingsData();
+                    generateLevelMap();
+                } catch (e) {
+                    console.error('Error loading progress:', e);
+                }
+            } else {
+                generateLevelMap();
+            }
+        }
+
+        function saveProgress() {
+            const progress = {
+                unlockedLevels: gameState.unlockedLevels,
+                completedLevels: gameState.completedLevels,
+                levelStats: gameState.levelStats,
+                totalDeaths: gameState.totalDeaths,
+                totalPlayTime: gameState.totalPlayTime + (gameState.currentTime || 0)
+            };
+            
+            localStorage.setItem('pixelPerilProgress', JSON.stringify(progress));
+            localStorage.setItem('pixelPerilSettings', JSON.stringify(gameState.settings));
+            updateSettingsData();
+        }
+
+        function updateSettingsUI() {
+            document.getElementById('sound-toggle').checked = gameState.settings.sound;
+            document.getElementById('vibration-toggle').checked = gameState.settings.vibration;
+            document.getElementById('sensitivity-slider').value = gameState.settings.sensitivity;
+        }
+
+        function updateSettingsData() {
+            document.getElementById('total-deaths').textContent = gameState.totalDeaths;
+            document.getElementById('completed-levels').textContent = `${gameState.completedLevels.length}/${CONFIG.levels.length}`;
+            document.getElementById('play-time').textContent = `${Math.floor(gameState.totalPlayTime / 60)}m`;
+        }
+
+        function generateLevelMap() {
+            const levelsGrid = document.getElementById('levels-grid');
+            levelsGrid.innerHTML = '';
+            
+            CONFIG.levels.forEach(level => {
+                const levelCard = document.createElement('div');
+                levelCard.className = 'level-card';
+                levelCard.dataset.levelId = level.id;
+                
+                const isCompleted = gameState.completedLevels.includes(level.id);
+                const isCurrent = level.id === gameState.unlockedLevels;
+                const isUnlocked = level.id <= gameState.unlockedLevels;
+                
+                if (isCompleted) levelCard.classList.add('completed');
+                if (isCurrent) levelCard.classList.add('current');
+                if (!isUnlocked) levelCard.classList.add('locked');
+                if (isUnlocked && !isCompleted && !isCurrent) levelCard.classList.add('unlocked');
+                
+                const stats = gameState.levelStats[level.id] || { deaths: 0, time: 0 };
+                
+                levelCard.innerHTML = `
+                    <div class="level-number">${level.id}</div>
+                    <div class="level-name">${level.name}</div>
+                    <div class="level-stats">
+                        ${isCompleted ? `💀${stats.deaths} ⏱${stats.time}s` : '★'.repeat(level.difficulty)}
+                    </div>
+                    ${!isUnlocked ? '<div class="level-lock"><i class="fas fa-lock"></i></div>' : ''}
+                `;
+                
+                if (isUnlocked) {
+                    levelCard.addEventListener('click', () => {
+                        loadLevel(level.id - 1);
+                        showScreen('game');
+                    });
+                }
+                
+                levelsGrid.appendChild(levelCard);
+            });
+            
+            // Update progress bar
+            const progressFill = document.getElementById('progress-fill');
+            const progressText = document.getElementById('progress-text');
+            const progressPercent = (gameState.unlockedLevels / CONFIG.levels.length) * 100;
+            
+            progressFill.style.width = `${progressPercent}%`;
+            progressText.textContent = `${gameState.unlockedLevels} of ${CONFIG.levels.length} levels unlocked`;
+        }
+
+        function loadLevel(levelIndex) {
+            gameState.currentLevel = levelIndex;
+            const level = CONFIG.levels[levelIndex];
+            
+            // Initialize player
+            gameState.player = {
+                x: level.spawn.x,
+                y: level.spawn.y,
+                width: 30,
+                height: 30,
+                velocityX: 0,
+                velocityY: 0,
+                isJumping: false,
+                canDoubleJump: true,
+                color: CONFIG.colors.player
+            };
+            
+            // Load level data
+            gameState.platforms = level.platforms;
+            gameState.dangers = level.dangers;
+            gameState.movingPlatforms = JSON.parse(JSON.stringify(level.movingPlatforms || []));
+            gameState.saws = JSON.parse(JSON.stringify(level.saws || []));
+            gameState.bouncingPlatforms = level.bouncingPlatforms || [];
+            gameState.goal = {
+                x: level.goal.x,
+                y: level.goal.y,
+                width: 40,
+                height: 40
+            };
+            
+            // Reset level stats
+            gameState.levelDeaths = 0;
+            gameState.startTime = Date.now();
+            gameState.isPlaying = true;
+            gameState.isPaused = false;
+            
+            // Update UI
+            document.getElementById('level-display').textContent = level.id;
+            document.getElementById('death-count').textContent = gameState.totalDeaths;
+            document.getElementById('time-display').textContent = '0';
+            document.getElementById('pause-subtitle').textContent = `Level ${level.id}: ${level.name}`;
+            
+            // Hide overlays
+            overlays.pause.classList.remove('active');
+            overlays.complete.classList.remove('active');
+            
+            // Start game loop if not already running
+            if (!window.gameLoopRunning) {
+                window.gameLoopRunning = true;
+                requestAnimationFrame(gameLoop);
+            }
+        }
+
+        function setupEventListeners() {
+            // Screen navigation
+            document.getElementById('play-btn').addEventListener('click', () => {
+                loadLevel(0);
+                showScreen('game');
+            });
+            
+            document.getElementById('levels-btn').addEventListener('click', () => showScreen('levelSelect'));
+            document.getElementById('settings-btn').addEventListener('click', () => {
+                updateSettingsData();
+                showScreen('settings');
+            });
+            
+            // Back buttons
+            document.getElementById('level-back-btn').addEventListener('click', () => showScreen('menu'));
+            document.getElementById('game-back-btn').addEventListener('click', () => showScreen('menu'));
+            document.getElementById('settings-back-btn').addEventListener('click', () => showScreen('menu'));
+            
+            // Pause/resume
+            document.getElementById('pause-btn').addEventListener('click', togglePause);
+            document.getElementById('resume-btn').addEventListener('click', togglePause);
+            
+            // Menu from game
+            document.getElementById('menu-from-game-btn').addEventListener('click', () => {
+                togglePause();
+                showScreen('menu');
+            });
+            
+            // Level complete
+            document.getElementById('next-level-btn').addEventListener('click', () => {
+                if (gameState.currentLevel < CONFIG.levels.length - 1) {
+                    loadLevel(gameState.currentLevel + 1);
+                } else {
+                    showScreen('levelSelect');
+                }
+            });
+            
+            document.getElementById('menu-from-complete-btn').addEventListener('click', () => {
+                showScreen('levelSelect');
+            });
+            
+            // Settings
+            document.getElementById('sound-toggle').addEventListener('change', (e) => {
+                gameState.settings.sound = e.target.checked;
+                saveProgress();
+            });
+            
+            document.getElementById('vibration-toggle').addEventListener('change', (e) => {
+                gameState.settings.vibration = e.target.checked;
+                saveProgress();
+            });
+            
+            document.getElementById('sensitivity-slider').addEventListener('input', (e) => {
+                gameState.settings.sensitivity = parseInt(e.target.value);
+                saveProgress();
+            });
+            
+            document.getElementById('reset-data-btn').addEventListener('click', () => {
+                if (confirm('Are you sure you want to reset all game data? This cannot be undone!')) {
+                    localStorage.removeItem('pixelPerilProgress');
+                    localStorage.removeItem('pixelPerilSettings');
+                    location.reload();
+                }
+            });
+            
+            // Keyboard controls
+            document.addEventListener('keydown', (e) => {
+                const key = e.key.toLowerCase();
+                gameState.keys[key] = true;
+                
+                if (key === 'r') {
+                    loadLevel(gameState.currentLevel);
+                }
+                
+                if (key === 'escape' || key === 'p') {
+                    togglePause();
+                }
+            });
+            
+            document.addEventListener('keyup', (e) => {
+                gameState.keys[e.key.toLowerCase()] = false;
+            });
+            
+            // Touch controls
+            const setupButton = (id, key) => {
+                const btn = document.getElementById(id);
+                btn.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    gameState.keys[key] = true;
+                    if (gameState.settings.vibration && navigator.vibrate) {
+                        navigator.vibrate(50);
+                    }
+                });
+                
+                btn.addEventListener('touchend', (e) => {
+                    e.preventDefault();
+                    gameState.keys[key] = false;
+                });
+                
+                btn.addEventListener('mousedown', (e) => {
+                    e.preventDefault();
+                    gameState.keys[key] = true;
+                });
+                
+                btn.addEventListener('mouseup', (e) => {
+                    e.preventDefault();
+                    gameState.keys[key] = false;
+                });
+                
+                btn.addEventListener('mouseleave', (e) => {
+                    e.preventDefault();
+                    gameState.keys[key] = false;
+                });
+            };
+            
+            setupButton('btn-up', 'arrowup');
+            setupButton('btn-left', 'arrowleft');
+            setupButton('btn-right', 'arrowright');
+            setupButton('btn-down', 'arrowdown');
+            setupButton('jump-btn', ' ');
+            setupButton('restart-btn', 'r');
+            
+            // Prevent context menu on long press
+            document.addEventListener('contextmenu', (e) => e.preventDefault());
+        }
+
+        function showScreen(screenName) {
+            // Hide all screens
+            Object.values(screens).forEach(screen => {
+                screen.classList.remove('active');
+            });
+            
+            // Show requested screen
+            screens[screenName].classList.add('active');
+            
+            // Update level map when showing level select
+            if (screenName === 'levelSelect') {
+                generateLevelMap();
+            }
+            
+            // Pause game when leaving game screen
+            if (screenName !== 'game' && gameState.isPlaying) {
+                gameState.isPaused = true;
+            }
+        }
+
+        function togglePause() {
+            gameState.isPaused = !gameState.isPaused;
+            overlays.pause.classList.toggle('active', gameState.isPaused);
+            
+            if (gameState.isPaused) {
+                document.getElementById('pause-deaths').textContent = gameState.levelDeaths;
+                document.getElementById('pause-time').textContent = `${gameState.currentTime}s`;
+            }
+        }
+
+        function gameLoop() {
+            if (!gameState.isPlaying || !gameState.player) {
+                window.gameLoopRunning = false;
+                return;
+            }
+            
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function update() {
+            if (gameState.isPaused || !gameState.isPlaying) return;
+            
+            const player = gameState.player;
+            const level = CONFIG.levels[gameState.currentLevel];
+            
+            // Apply gravity
+            player.velocityY += CONFIG.gravity;
+            
+            // Handle horizontal movement with sensitivity
+            const sensitivity = gameState.settings.sensitivity / 5;
+            player.velocityX = 0;
+            
+            if (gameState.keys['arrowleft'] || gameState.keys['a']) {
+                player.velocityX = -CONFIG.playerSpeed * sensitivity;
+            }
+            if (gameState.keys['arrowright'] || gameState.keys['d']) {
+                player.velocityX = CONFIG.playerSpeed * sensitivity;
+            }
+            
+            // Handle jumping
+            if ((gameState.keys[' '] || gameState.keys['arrowup'] || gameState.keys['w']) && !player.isJumping) {
+                player.velocityY = CONFIG.jumpForce;
+                player.isJumping = true;
+                player.canDoubleJump = true;
+                playSound('jump');
+            }
+            
+            // Double jump
+            if ((gameState.keys[' '] || gameState.keys['arrowup'] || gameState.keys['w']) && 
+                player.isJumping && player.canDoubleJump && player.velocityY > 0) {
+                player.velocityY = CONFIG.jumpForce * 0.8;
+                player.canDoubleJump = false;
+                playSound('jump');
+            }
+            
+            // Update player position
+            player.x += player.velocityX;
+            player.y += player.velocityY;
+            
+            // Update moving platforms
+            gameState.movingPlatforms.forEach(p => {
+                if (p.vertical) {
+                    p.y += p.speed * p.direction;
+                    if (p.y > p.originalY + p.range || p.y < p.originalY) {
+                        p.direction *= -1;
+                    }
+                } else {
+                    p.x += p.speed * p.direction;
+                    if (p.x > p.originalX + p.range || p.x < p.originalX) {
+                        p.direction *= -1;
+                    }
+                }
+            });
+            
+            // Update saws
+            gameState.saws.forEach(saw => {
+                saw.angle += 0.2;
+                if (saw.vertical) {
+                    saw.y += saw.speed * saw.direction;
+                    if (saw.y > saw.originalY + saw.range || saw.y < saw.originalY) {
+                        saw.direction *= -1;
+                    }
+                } else {
+                    saw.x += saw.speed * saw.direction;
+                    if (saw.x > saw.originalX + saw.range || saw.x < saw.originalX) {
+                        saw.direction *= -1;
+                    }
+                }
+            });
+            
+            // Keep player in bounds
+            if (player.x < 0) player.x = 0;
+            if (player.x + player.width > CONFIG.canvasWidth) player.x = CONFIG.canvasWidth - player.width;
+            
+            // Collision detection
+            player.isJumping = true;
+            const allPlatforms = [...gameState.platforms, ...gameState.movingPlatforms, ...gameState.bouncingPlatforms];
+            
+            for (const platform of allPlatforms) {
+                if (isColliding(player, platform)) {
+                    const isBouncing = gameState.bouncingPlatforms.includes(platform);
+                    
+                    // Top collision
+                    if (player.velocityY > 0 && player.y + player.height > platform.y && 
+                        player.y + player.height < platform.y + 20) {
+                        player.y = platform.y - player.height;
+                        player.velocityY = isBouncing ? -(platform.bouncePower || 20) : 0;
+                        player.isJumping = isBouncing;
+                        player.canDoubleJump = !isBouncing;
+                        
+                        if (isBouncing) {
+                            playSound('bounce');
+                        }
+                    }
+                    // Bottom collision
+                    else if (player.velocityY < 0 && player.y < platform.y + platform.height) {
+                        player.y = platform.y + platform.height;
+                        player.velocityY = 0;
+                    }
+                    // Side collisions
+                    else if (player.velocityX !== 0) {
+                        if (player.x + player.width > platform.x && player.x < platform.x) {
+                            player.x = platform.x - player.width;
+                        } else if (player.x < platform.x + platform.width && 
+                                   player.x + player.width > platform.x + platform.width) {
+                            player.x = platform.x + platform.width;
+                        }
+                    }
+                }
+            }
+            
+            // Check collision with dangers
+            for (const danger of gameState.dangers) {
+                if (isColliding(player, danger)) {
+                    playerDie();
+                    return;
+                }
+            }
+            
+            // Check collision with saws
+            for (const saw of gameState.saws) {
+                const distance = Math.sqrt(
+                    Math.pow(player.x + player.width/2 - (saw.x + saw.radius), 2) +
+                    Math.pow(player.y + player.height/2 - (saw.y + saw.radius), 2)
+                );
+                
+                if (distance < player.width/2 + saw.radius) {
+                    playerDie();
+                    return;
+                }
+            }
+            
+            // Check if player fell off
+            if (player.y > CONFIG.canvasHeight) {
+                playerDie();
+                return;
+            }
+            
+            // Check if reached goal
+            if (gameState.goal && isColliding(player, gameState.goal)) {
+                levelComplete();
+                return;
+            }
+            
+            // Update timer
+            gameState.currentTime = Math.floor((Date.now() - gameState.startTime) / 1000);
+            document.getElementById('time-display').textContent = gameState.currentTime;
+        }
+
+        function draw() {
+            const canvas = document.getElementById('gameCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            if (!ctx) return;
+            
+            // Clear canvas
+            ctx.fillStyle = CONFIG.colors.background;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw grid background
+            drawGrid(ctx);
+            
+            // Draw platforms
+            ctx.fillStyle = CONFIG.colors.ground;
+            gameState.platforms.forEach(p => {
+                ctx.fillRect(p.x, p.y, p.width, p.height);
+                ctx.strokeStyle = '#1c2833';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(p.x, p.y, p.width, p.height);
+            });
+            
+            // Draw moving platforms
+            ctx.fillStyle = CONFIG.colors.moving;
+            gameState.movingPlatforms.forEach(p => {
+                ctx.fillRect(p.x, p.y, p.width, p.height);
+                ctx.strokeStyle = '#d35400';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(p.x, p.y, p.width, p.height);
+                
+                // Draw movement indicator
+                ctx.fillStyle = '#d35400';
+                if (p.vertical) {
+                    ctx.beginPath();
+                    ctx.moveTo(p.x + p.width/2, p.y + 5);
+                    ctx.lineTo(p.x + p.width/2 - 5, p.y + 15);
+                    ctx.lineTo(p.x + p.width/2 + 5, p.y + 15);
+                    ctx.closePath();
+                    ctx.fill();
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(p.x + p.width/2, p.y + p.height - 5);
+                    ctx.lineTo(p.x + p.width/2 - 5, p.y + p.height - 15);
+                    ctx.lineTo(p.x + p.width/2 + 5, p.y + p.height - 15);
+                    ctx.closePath();
+                    ctx.fill();
+                } else {
+                    ctx.beginPath();
+                    ctx.moveTo(p.x + 5, p.y + p.height/2);
+                    ctx.lineTo(p.x + 15, p.y + p.height/2 - 5);
+                    ctx.lineTo(p.x + 15, p.y + p.height/2 + 5);
+                    ctx.closePath();
+                    ctx.fill();
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(p.x + p.width - 5, p.y + p.height/2);
+                    ctx.lineTo(p.x + p.width - 15, p.y + p.height/2 - 5);
+                    ctx.lineTo(p.x + p.width - 15, p.y + p.height/2 + 5);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                ctx.fillStyle = CONFIG.colors.moving;
+            });
+            
+            // Draw bouncing platforms
+            ctx.fillStyle = CONFIG.colors.bounce;
+            gameState.bouncingPlatforms.forEach(p => {
+                ctx.fillRect(p.x, p.y, p.width, p.height);
+                ctx.strokeStyle = '#16a085';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(p.x, p.y, p.width, p.height);
+                
+                // Draw bounce indicator
+                ctx.fillStyle = '#16a085';
+                ctx.beginPath();
+                ctx.arc(p.x + p.width/2, p.y + p.height/2, 8, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.moveTo(p.x + p.width/2, p.y + p.height/2 - 10);
+                ctx.lineTo(p.x + p.width/2 - 5, p.y + p.height/2);
+                ctx.lineTo(p.x + p.width/2 + 5, p.y + p.height/2);
+                ctx.closePath();
+                ctx.fill();
+                
+                ctx.fillStyle = CONFIG.colors.bounce;
+            });
+            
+            // Draw dangers
+            gameState.dangers.forEach(danger => {
+                if (danger.type === 'spike') {
+                    ctx.fillStyle = CONFIG.colors.danger;
+                    ctx.fillRect(danger.x, danger.y, danger.width, danger.height);
+                    
+                    ctx.fillStyle = '#c0392b';
+                    const spikeCount = Math.floor(danger.width / 20);
+                    const spikeWidth = danger.width / spikeCount;
+                    
+                    for (let i = 0; i < spikeCount; i++) {
+                        ctx.beginPath();
+                        ctx.moveTo(danger.x + i * spikeWidth, danger.y + danger.height);
+                        ctx.lineTo(danger.x + (i + 0.5) * spikeWidth, danger.y);
+                        ctx.lineTo(danger.x + (i + 1) * spikeWidth, danger.y + danger.height);
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+                } else if (danger.type === 'lava') {
+                    const time = Date.now() / 1000;
+                    const lavaOffset = Math.sin(time * 3) * 5;
+                    
+                    ctx.fillStyle = CONFIG.colors.lava;
+                    ctx.fillRect(danger.x, danger.y + lavaOffset, danger.width, danger.height);
+                    
+                    ctx.fillStyle = '#d35400';
+                    for (let i = 0; i < 5; i++) {
+                        const bubbleX = danger.x + (danger.width / 6) * (i + 1);
+                        const bubbleY = danger.y + danger.height/2 + Math.sin(time * 2 + i) * 3;
+                        const bubbleSize = 5 + Math.sin(time * 4 + i) * 2;
+                        
+                        ctx.beginPath();
+                        ctx.arc(bubbleX, bubbleY, bubbleSize, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            });
+            
+            // Draw saws
+            ctx.fillStyle = CONFIG.colors.saw;
+            gameState.saws.forEach(saw => {
+                ctx.save();
+                ctx.translate(saw.x + saw.radius, saw.y + saw.radius);
+                ctx.rotate(saw.angle);
+                
+                // Saw blade
+                ctx.beginPath();
+                ctx.arc(0, 0, saw.radius, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Saw teeth
+                ctx.fillStyle = '#8e44ad';
+                for (let i = 0; i < 8; i++) {
+                    const angle = (i / 8) * Math.PI * 2;
+                    const toothX = Math.cos(angle) * saw.radius;
+                    const toothY = Math.sin(angle) * saw.radius;
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(toothX, toothY);
+                    ctx.lineTo(toothX + Math.cos(angle) * 10, toothY + Math.sin(angle) * 10);
+                    ctx.lineTo(toothX + Math.cos(angle + 0.4) * 8, toothY + Math.sin(angle + 0.4) * 8);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                
+                // Inner circle
+                ctx.fillStyle = '#9b59b6';
+                ctx.beginPath();
+                ctx.arc(0, 0, saw.radius / 2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.restore();
+                
+                // Draw path indicator
+                ctx.strokeStyle = 'rgba(155, 89, 182, 0.3)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                if (saw.vertical) {
+                    ctx.moveTo(saw.originalX + saw.radius, saw.originalY);
+                    ctx.lineTo(saw.originalX + saw.radius, saw.originalY + saw.range);
+                } else {
+                    ctx.moveTo(saw.originalX, saw.originalY + saw.radius);
+                    ctx.lineTo(saw.originalX + saw.range, saw.originalY + saw.radius);
+                }
+                ctx.stroke();
+            });
+            
+            // Draw goal
+            const goal = gameState.goal;
+            ctx.fillStyle = CONFIG.colors.goal;
+            ctx.fillRect(goal.x, goal.y, goal.width, goal.height);
+            
+            // Flag pole
+            ctx.fillStyle = '#ecf0f1';
+            ctx.fillRect(goal.x + 15, goal.y + 5, 5, 30);
+            
+            // Flag with animation
+            const flagWave = Math.sin(Date.now() / 500) * 3;
+            ctx.fillStyle = '#2ecc71';
+            ctx.beginPath();
+            ctx.moveTo(goal.x + 20, goal.y + 10 + flagWave);
+            ctx.lineTo(goal.x + 35, goal.y + 20);
+            ctx.lineTo(goal.x + 20, goal.y + 30 - flagWave);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Draw player
+            const player = gameState.player;
+            ctx.fillStyle = player.color;
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+            
+            // Player face
+            ctx.fillStyle = 'white';
+            ctx.fillRect(player.x + 8, player.y + 8, 5, 5);
+            ctx.fillRect(player.x + 18, player.y + 8, 5, 5);
+            
+            ctx.fillStyle = player.isJumping ? '#e74c3c' : '#2ecc71';
+            ctx.fillRect(player.x + 8, player.y + 20, 15, 5);
+            
+            // Draw level name
+            const level = CONFIG.levels[gameState.currentLevel];
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+            ctx.font = 'bold 24px Arial';
+            ctx.textAlign = 'center';
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
+            ctx.shadowBlur = 5;
+            ctx.fillText(level.name, canvas.width / 2, 40);
+            ctx.shadowBlur = 0;
+            
+            // Draw instructions
+            ctx.font = '16px Arial';
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+            ctx.fillText('Reach the green flag!', canvas.width / 2, canvas.height - 20);
+        }
+
+        function drawGrid(ctx) {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+            ctx.lineWidth = 1;
+            
+            // Vertical lines
+            for (let x = 0; x < CONFIG.canvasWidth; x += 50) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, CONFIG.canvasHeight);
+                ctx.stroke();
+            }
+            
+            // Horizontal lines
+            for (let y = 0; y < CONFIG.canvasHeight; y += 50) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(CONFIG.canvasWidth, y);
+                ctx.stroke();
+            }
+        }
+
+        function isColliding(rect1, rect2) {
+            return rect1.x < rect2.x + rect2.width &&
+                   rect1.x + rect1.width > rect2.x &&
+                   rect1.y < rect2.y + rect2.height &&
+                   rect1.y + rect1.height > rect2.y;
+        }
+
+        function playerDie() {
+            gameState.deaths++;
+            gameState.levelDeaths++;
+            gameState.totalDeaths++;
+            
+            document.getElementById('death-count').textContent = gameState.totalDeaths;
+            
+            // Vibrate if enabled
+            if (gameState.settings.vibration && navigator.vibrate) {
+                navigator.vibrate(100);
+            }
+            
+            // Play sound
+            playSound('death');
+            
+            // Reset player position
+            const level = CONFIG.levels[gameState.currentLevel];
+            gameState.player.x = level.spawn.x;
+            gameState.player.y = level.spawn.y;
+            gameState.player.velocityX = 0;
+            gameState.player.velocityY = 0;
+            gameState.player.color = CONFIG.colors.player;
+            
+            // Add visual feedback
+            const canvas = document.getElementById('gameCanvas');
+            canvas.classList.add('vibrate');
+            setTimeout(() => canvas.classList.remove('vibrate'), 200);
+            
+            // Flash red
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = 'rgba(231, 76, 60, 0.3)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function levelComplete() {
+            gameState.isPlaying = false;
+            const levelId = gameState.currentLevel + 1;
+            const timeTaken = Math.floor((Date.now() - gameState.startTime) / 1000);
+            
+            // Update progress
+            if (!gameState.completedLevels.includes(levelId)) {
+                gameState.completedLevels.push(levelId);
+            }
+            
+            // Unlock next level
+            if (levelId < CONFIG.levels.length && gameState.unlockedLevels <= levelId) {
+                gameState.unlockedLevels = levelId + 1;
+            }
+            
+            // Save level stats
+            gameState.levelStats[levelId] = {
+                deaths: gameState.levelDeaths,
+                time: timeTaken,
+                completed: true
+            };
+            
+            // Save progress
+            saveProgress();
+            
+            // Update complete screen
+            const level = CONFIG.levels[gameState.currentLevel];
+            document.getElementById('complete-text').textContent = `You survived ${level.name}!`;
+            document.getElementById('complete-deaths').textContent = gameState.levelDeaths;
+            document.getElementById('complete-time').textContent = timeTaken;
+            
+            // Show complete screen
+            overlays.complete.classList.add('active');
+            
+            // Play sound
+            playSound('complete');
+            
+            // Update level map
+            generateLevelMap();
+        }
+
+        function playSound(type) {
+            if (!gameState.settings.sound) return;
+            
+            // Simple sound simulation - in a real game you would use actual audio files
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            
+            if (type === 'jump') {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = 523.25; // C5
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+                
+                oscillator.start();
+                oscillator.stop(audioContext.currentTime + 0.2);
+            }
+            else if (type === 'death') {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.setValueAtTime(220, audioContext.currentTime); // A3
+                oscillator.frequency.exponentialRampToValueAtTime(55, audioContext.currentTime + 0.5); // A1
+                oscillator.type = 'sawtooth';
+                
+                gainNode.gain.setValueAtTime(0.5, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+                
+                oscillator.start();
+                oscillator.stop(audioContext.currentTime + 0.5);
+            }
+            else if (type === 'complete') {
+                // Play a little victory tune
+                const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+                let time = audioContext.currentTime;
+                
+                notes.forEach((frequency, index) => {
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    
+                    oscillator.frequency.value = frequency;
+                    oscillator.type = 'sine';
+                    
+                    gainNode.gain.setValueAtTime(0, time);
+                    gainNode.gain.linearRampToValueAtTime(0.3, time + 0.1);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, time + 0.3);
+                    
+                    oscillator.start(time);
+                    oscillator.stop(time + 0.3);
+                    
+                    time += 0.1;
+                });
+            }
+        }
+    </script>
+</body>
+</html>
