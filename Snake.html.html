@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Neon Snake - Ad Free</title>
+    <style>
+        /* --- BASE STYLES --- */
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #050505;
+            font-family: 'Segoe UI', sans-serif;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        /* --- UI LAYER --- */
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* STATS */
+        .top-bar {
+            display: flex;
+            justify-content: center;
+            padding: 10px;
+            pointer-events: none;
+        }
+
+        .stats-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 5px 25px;
+            border-radius: 30px;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .score {
+            color: white;
+            font-weight: 900;
+            font-size: 20px;
+            text-shadow: 0 0 10px cyan;
+        }
+
+        .coins {
+            color: #ffd700;
+            font-weight: 800;
+            font-size: 16px;
+            margin-top: 2px;
+        }
+
+        /* SIDEBARS */
+        .sidebar {
+            position: absolute;
+            top: 80px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            pointer-events: auto;
+        }
+
+        .left-side {
+            left: 15px;
+        }
+
+        .right-side {
+            right: 15px;
+            top: 15px;
+            flex-direction: row;
+        }
+
+        /* ICON BUTTONS */
+        .icon-btn {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.5);
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(5px);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            transition: transform 0.1s;
+        }
+
+        .icon-btn:active {
+            transform: scale(0.9);
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .shop-btn {
+            border-color: #ff9800;
+            color: #ff9800;
+        }
+
+        .info-btn {
+            border-color: #00f260;
+            color: #00f260;
+        }
+
+        /* BOOST BUTTON */
+        .bottom-bar {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            pointer-events: auto;
+        }
+
+        #boost-btn {
+            width: 80px;
+            height: 80px;
+            background: rgba(255, 50, 50, 0.3);
+            border: 2px solid rgba(255, 100, 100, 0.5);
+            border-radius: 50%;
+            color: white;
+            font-size: 30px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.4);
+        }
+
+        #boost-btn:active {
+            background: rgba(255, 0, 0, 0.6);
+            transform: scale(0.95);
+        }
+
+        /* SCREENS */
+        .screen-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 50;
+            backdrop-filter: blur(10px);
+            pointer-events: auto;
+        }
+
+        .game-logo {
+            font-size: 50px;
+            font-weight: 900;
+            background: linear-gradient(to bottom, #00f260, #0575e6);
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            filter: drop-shadow(0 0 10px rgba(0, 255, 255, 0.5));
+        }
+
+        /* DIFFICULTY BUTTONS */
+        .diff-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 20px;
+            width: 250px;
+        }
+
+        .diff-btn {
+            padding: 15px;
+            font-size: 18px;
+            font-weight: 900;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            color: white;
+            text-transform: uppercase;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            transition: transform 0.1s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 30px;
+        }
+
+        .diff-btn:active {
+            transform: scale(0.95);
+        }
+
+        .diff-normal {
+            background: linear-gradient(90deg, #00b09b, #96c93d);
+        }
+
+        .diff-medium {
+            background: linear-gradient(90deg, #ff9966, #ff5e62);
+        }
+
+        .diff-hard {
+            background: linear-gradient(90deg, #8E2DE2, #4A00E0);
+            border: 2px solid #ff0055;
+        }
+
+        .big-btn {
+            padding: 15px 50px;
+            font-size: 20px;
+            font-weight: 900;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            margin: 10px;
+            background: linear-gradient(90deg, #00f260, #0575e6);
+            color: white;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .home-btn {
+            background: #444;
+            border: 2px solid #666;
+        }
+
+        /* MODALS */
+        .modal {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 60;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            pointer-events: auto;
+        }
+
+        .close-modal-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 24px;
+            width: 40px;
+            height: 40px;
+            background: #333;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .skin-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            width: 90%;
+            max-width: 400px;
+            max-height: 60vh;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .skin-card {
+            background: #1a1a1a;
+            padding: 15px;
+            border-radius: 15px;
+            text-align: center;
+            border: 2px solid #333;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .skin-card.active {
+            border-color: #00f260;
+            background: #0a2a1a;
+            box-shadow: 0 0 15px rgba(0, 242, 96, 0.3);
+        }
+
+        .skin-card.locked {
+            opacity: 0.5;
+        }
+
+        .skin-preview {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            margin-bottom: 10px;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="ui-layer">
+        <div class="top-bar">
+            <div class="stats-box">
+                <div class="score">SCORE: <span id="score">0</span></div>
+                <div class="highScore">HIGH: <span id="highScore">0</span></div>
+                <div class="coins">💰 <span id="coins">0</span></div>
+            </div>
+        </div>
+
+        <div class="sidebar left-side">
+            <div class="icon-btn shop-btn" onclick="openShop()">🛒</div>
+            <div class="icon-btn info-btn" onclick="openInfo()">ℹ️</div>
+        </div>
+
+        <div class="sidebar right-side">
+            <div class="icon-btn" id="btn-music" onclick="toggleMusic()">🎵</div>
+            <div class="icon-btn" id="btn-sound" onclick="toggleSound()">🔊</div>
+        </div>
+
+        <div class="bottom-bar">
+            <div id="boost-btn">⚡</div>
+        </div>
+    </div>
+
+    <div id="start-screen" class="screen-overlay">
+        <div class="game-logo">NEON SNAKE 3D</div>
+        <div style="color: #ffd700; font-weight: bold; margin-bottom:10px;">TOTAL COINS: <span id="start-coins">0</span>
+        </div>
+
+        <div style="color:#aaa; font-size:14px; margin-bottom:10px;">SELECT DIFFICULTY</div>
+
+        <div class="diff-container">
+            <button class="diff-btn diff-normal" onclick="startGame('normal')">
+                <span>NORMAL</span> <span>🟢</span>
+            </button>
+            <button class="diff-btn diff-medium" onclick="startGame('medium')">
+                <span>MEDIUM</span> <span>🟠</span>
+            </button>
+            <button class="diff-btn diff-hard" onclick="startGame('hard')">
+                <span>HARD</span> <span>🔴</span>
+            </button>
+        </div>
+    </div>
+
+    <div id="game-over-screen" class="screen-overlay" style="display: none;">
+        <h1 style="font-size: 60px; margin: 0; color: #ff3333; text-shadow: 0 0 20px red;">WASTED</h1>
+        <div style="color: white; margin-bottom: 30px; font-size: 20px;">
+            Final Score: <span id="final-score">0</span>
+        </div>
+        <div style="display:flex; gap:15px;">
+            <button class="big-btn home-btn" onclick="goHome()">🏠 HOME</button>
+            <button class="big-btn" onclick="startGame(lastDifficulty)">🔄 REPLAY</button>
+        </div>
+    </div>
+
+    <div id="shop-modal" class="modal">
+        <div class="close-modal-btn" onclick="closeModal('shop-modal')">✕</div>
+        <h2>SKIN SHOP</h2>
+        <div style="color:#ffd700; margin-bottom:10px;">Balance: <span id="shop-coins">0</span></div>
+        <div class="skin-grid" id="skin-grid"></div>
+    </div>
+
+    <div id="info-modal" class="modal">
+        <div class="close-modal-btn" onclick="closeModal('info-modal')">✕</div>
+        <h2>HOW TO PLAY</h2>
+        <div style="text-align: left; line-height: 2; color: #ccc;">
+            <div>👆 <b>Drag</b> to steer</div>
+            <div>⚡ <b>Tap</b> to boost</div>
+            <div>💰 <b>Eat</b> to earn coins</div>
+            <div>💀 <b>Crash</b> into others to kill</div>
+        </div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // UI References
+        const ui = {
+            score: document.getElementById('score'),
+            highScore: document.getElementById('highScore'),
+            coins: document.getElementById('coins'),
+            startCoins: document.getElementById('start-coins'),
+            shopCoins: document.getElementById('shop-coins'),
+            finalScore: document.getElementById('final-score'),
+
+            startScreen: document.getElementById('start-screen'),
+            gameOverScreen: document.getElementById('game-over-screen'),
+            shopModal: document.getElementById('shop-modal'),
+            infoModal: document.getElementById('info-modal'),
+            skinGrid: document.getElementById('skin-grid')
+        };
+
+        let width, height;
+        let gameRunning = false;
+
+        // Config
+        const WORLD_SIZE = 3000;
+
+        // Difficulty Settings (Set by buttons)
+        let currentConfig = { botCount: 20, baseSpeed: 4, botAggro: 0.05 };
+        let lastDifficulty = 'normal'; // For replay button
+
+        let mouseX = 0, mouseY = 0, mouseDown = false;
+        let camX = 0, camY = 0;
+        let musicOn = true, soundOn = true;
+        let audioCtx;
+
+        let player;
+        let bots = [], foods = [];
+
+        // Persistence
+        let userCoins = parseInt(localStorage.getItem('worm_coins')) || 0;
+        let unlockedSkins = JSON.parse(localStorage.getItem('worm_skins')) || [0];
+        let currentSkinId = parseInt(localStorage.getItem('worm_current')) || 0;
+
+        // Skins Data
+        const SKINS = [
+            { id: 0, name: "Neon Blue", price: 0, c1: '#00f260', c2: '#0575e6' },
+            { id: 1, name: "Magma", price: 200, c1: '#ff416c', c2: '#ff4b2b' },
+            { id: 2, name: "Toxic", price: 200, c1: '#a8ff78', c2: '#78ffd6' },
+            { id: 3, name: "Gold", price: 500, c1: '#FFD700', c2: '#DAA520' },
+            { id: 4, name: "Amethyst", price: 800, c1: '#9D50BB', c2: '#6E48AA' },
+            { id: 5, name: "Darkness", price: 1000, c1: '#232526', c2: '#414345' },
+        ];
+
+        // --- SETUP ---
+        function resize() {
+            width = window.innerWidth; height = window.innerHeight;
+            canvas.width = width; canvas.height = height;
+        }
+        window.addEventListener('resize', resize); resize();
+        updateUI();
+
+        // Inputs
+        const handleInput = (x, y) => { mouseX = x - width / 2; mouseY = y - height / 2; };
+        window.addEventListener('mousemove', e => handleInput(e.clientX, e.clientY));
+        window.addEventListener('mousedown', () => mouseDown = true);
+        window.addEventListener('mouseup', () => mouseDown = false);
+
+        const boostBtn = document.getElementById('boost-btn');
+        const touchHandler = (e) => {
+            for (let i = 0; i < e.touches.length; i++) {
+                if (e.touches[i].target !== boostBtn) handleInput(e.touches[i].clientX, e.touches[i].clientY);
+            }
+        };
+        window.addEventListener('touchmove', e => { e.preventDefault(); touchHandler(e); }, { passive: false });
+        window.addEventListener('touchstart', e => { touchHandler(e); }, { passive: false });
+        boostBtn.addEventListener('touchstart', (e) => { e.preventDefault(); mouseDown = true; });
+        boostBtn.addEventListener('touchend', (e) => { e.preventDefault(); mouseDown = false; });
+
+        // --- AUDIO ---
+        function initAudio() { const AC = window.AudioContext || window.webkitAudioContext; if (!audioCtx) audioCtx = new AC(); }
+        function playSound(type) {
+            if (!soundOn || !audioCtx) return;
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.connect(g); g.connect(audioCtx.destination);
+            const t = audioCtx.currentTime;
+            if (type === 'eat') { o.frequency.setValueAtTime(600, t); o.frequency.linearRampToValueAtTime(800, t + 0.1); g.gain.setValueAtTime(0.05, t); g.gain.linearRampToValueAtTime(0, t + 0.1); }
+            if (type === 'die') { o.type = 'sawtooth'; o.frequency.setValueAtTime(200, t); o.frequency.exponentialRampToValueAtTime(10, t + 0.5); g.gain.setValueAtTime(0.2, t); g.gain.linearRampToValueAtTime(0, t + 0.5); }
+            if (type === 'buy') { o.type = 'triangle'; o.frequency.setValueAtTime(400, t); o.frequency.linearRampToValueAtTime(800, t + 0.2); g.gain.setValueAtTime(0.1, t); g.gain.linearRampToValueAtTime(0, t + 0.2); }
+            o.start(); o.stop(t + (type === 'die' ? 0.5 : 0.2));
+        }
+        function toggleMusic() { musicOn = !musicOn; document.getElementById('btn-music').innerText = musicOn ? '🎵' : '🚫'; }
+        function toggleSound() { soundOn = !soundOn; document.getElementById('btn-sound').innerText = soundOn ? '🔊' : '🔇'; }
+
+        // --- LOGIC ---
+        function updateUI() {
+            ui.coins.innerText = userCoins;
+            ui.startCoins.innerText = userCoins;
+            ui.shopCoins.innerText = userCoins;
+            localStorage.setItem('worm_coins', userCoins);
+        }
+
+        function startGame(level) {
+            initAudio();
+            lastDifficulty = level || lastDifficulty;
+
+            // Difficulty Logic
+            if (level === 'normal') {
+                currentConfig = { botCount: 20, baseSpeed: 4, botAggro: 0.05 };
+            } else if (level === 'medium') {
+                currentConfig = { botCount: 30, baseSpeed: 5, botAggro: 0.15 };
+            } else if (level === 'hard') {
+                currentConfig = { botCount: 40, baseSpeed: 6.5, botAggro: 0.3 };
+            }
+
+            ui.startScreen.style.display = 'none';
+            ui.gameOverScreen.style.display = 'none';
+            gameRunning = true;
+
+            player = new Snake(WORLD_SIZE / 2, WORLD_SIZE / 2, false);
+            bots = []; foods = [];
+            for (let i = 0; i < currentConfig.botCount; i++) bots.push(new Snake(Math.random() * WORLD_SIZE, Math.random() * WORLD_SIZE, true));
+            for (let i = 0; i < 1000; i++) spawnFood();
+            loop();
+        }
+
+        function goHome() {
+            ui.gameOverScreen.style.display = 'none';
+            ui.startScreen.style.display = 'flex';
+            updateUI();
+        }
+
+        // --- DEATH (NO ADS) ---
+        function handleDeath() {
+            gameRunning = false;
+            playSound('die');
+            ui.finalScore.innerText = Math.floor(player.length * 10);
+            setTimeout(() => { ui.gameOverScreen.style.display = 'flex'; }, 800);
+            updateUI();
+        }
+
+        // --- MODALS ---
+        function openInfo() { ui.infoModal.style.display = 'flex'; }
+        function openShop() { ui.shopModal.style.display = 'flex'; renderShop(); }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+        function renderShop() {
+            ui.skinGrid.innerHTML = '';
+            SKINS.forEach(skin => {
+                const unlocked = unlockedSkins.includes(skin.id);
+                const active = currentSkinId === skin.id;
+                const card = document.createElement('div');
+                card.className = `skin-card ${active ? 'active' : ''} ${!unlocked ? 'locked' : ''}`;
+                card.innerHTML = `
+                <div class="skin-preview" style="background: linear-gradient(135deg, ${skin.c1}, ${skin.c2})"></div>
+                <div style="font-weight:bold; margin-bottom:5px;">${skin.name}</div>
+                <div style="font-size:12px; color:${active ? '#0f0' : (unlocked ? '#fff' : '#fd0')}">
+                    ${active ? 'EQUIPPED' : (unlocked ? 'SELECT' : skin.price + ' 💰')}
+                </div>
+            `;
+                card.onclick = () => {
+                    if (unlocked) {
+                        currentSkinId = skin.id;
+                        playSound('buy');
+                    } else if (userCoins >= skin.price) {
+                        userCoins -= skin.price;
+                        unlockedSkins.push(skin.id);
+                        currentSkinId = skin.id;
+                        playSound('buy');
+                    }
+                    localStorage.setItem('worm_skins', JSON.stringify(unlockedSkins));
+                    localStorage.setItem('worm_current', currentSkinId);
+                    updateUI();
+                    renderShop();
+                };
+                ui.skinGrid.appendChild(card);
+            });
+        }
+
+        // --- CLASSES ---
+        class Snake {
+            constructor(x, y, isBot) {
+                this.x = x; this.y = y; this.isBot = isBot;
+                this.angle = Math.random() * 6.28; this.length = 20; this.path = [];
+                this.speed = currentConfig.baseSpeed; this.dead = false;
+                if (isBot) { const r = SKINS[Math.floor(Math.random() * SKINS.length)]; this.c1 = r.c1; this.c2 = r.c2; }
+                else { const s = SKINS.find(k => k.id === currentSkinId) || SKINS[0]; this.c1 = s.c1; this.c2 = s.c2; }
+                this.turnTimer = 0; this.targetAngle = this.angle; this.wantsToBoost = false;
+                for (let i = 0; i < this.length * 5; i++) this.path.push({ x, y });
+            }
+            update() {
+                if (this.dead) return;
+                const mass = Math.max(1, this.length / 15); this.radius = 10 + (mass * 1.2);
+                let spdMod = Math.pow(mass, 0.3);
+                if (!this.isBot) { this.targetAngle = Math.atan2(mouseY, mouseX); this.wantsToBoost = mouseDown; }
+                else this.botAI();
+
+                // Speed Calculation
+                let finalSpeed = this.speed;
+                if (this.wantsToBoost && this.length > 10) { finalSpeed = this.speed * 1.8; this.length -= 0.1; }
+
+                let diff = this.targetAngle - this.angle;
+                while (diff < -3.14) diff += 6.28; while (diff > 3.14) diff -= 6.28;
+                this.angle += Math.sign(diff) * Math.min(Math.abs(diff), 0.1 / spdMod);
+                this.x += Math.cos(this.angle) * (finalSpeed / spdMod); this.y += Math.sin(this.angle) * (finalSpeed / spdMod);
+
+                // World Bound
+                if (this.x < 0 || this.x > WORLD_SIZE) { this.angle = Math.atan2(WORLD_SIZE / 2 - this.y, WORLD_SIZE / 2 - this.x); this.x = Math.max(0, Math.min(WORLD_SIZE, this.x)); }
+                if (this.y < 0 || this.y > WORLD_SIZE) { this.angle = Math.atan2(WORLD_SIZE / 2 - this.y, WORLD_SIZE / 2 - this.x); this.y = Math.max(0, Math.min(WORLD_SIZE, this.y)); }
+                this.path.unshift({ x: this.x, y: this.y });
+                const max = Math.floor(this.length * (this.radius / 3)); while (this.path.length > max) this.path.pop();
+            }
+            botAI() {
+                if (Math.random() < 0.1) {
+                    // Avoid Collision
+                    let danger = false;
+                    const lx = this.x + Math.cos(this.angle) * 100, ly = this.y + Math.sin(this.angle) * 100;
+                    for (let s of bots) {
+                        if (s !== this && !s.dead && Math.abs(s.x - this.x) < 300 && Math.hypot(lx - s.x, ly - s.y) < s.radius + 40) { danger = true; break; }
+                    }
+                    if (danger) {
+                        this.targetAngle += 1.5;
+                        this.wantsToBoost = true;
+                        return;
+                    }
+                    // Seek Food
+                    let close = null, min = 300;
+                    foods.forEach(f => {
+                        if (Math.abs(f.x - this.x) < 200 && Math.hypot(f.x - this.x, f.y - this.y) < min) {
+                            min = Math.hypot(f.x - this.x, f.y - this.y); close = f;
+                        }
+                    });
+                    if (close) {
+                        this.targetAngle = Math.atan2(close.y - this.y, close.x - this.x);
+                        // Aggression: Boost more in hard mode
+                        this.wantsToBoost = (min < 150) && (Math.random() < currentConfig.botAggro * 5);
+                    }
+                    else if (Math.random() < currentConfig.botAggro) this.targetAngle += (Math.random() - 0.5);
+                }
+            }
+            draw(ctx) {
+                if (this.dead) return;
+                const gap = Math.max(1, Math.floor(this.radius / 3));
+                for (let i = this.path.length - 1; i >= 0; i -= gap) {
+                    const p = this.path[i]; if (p.x < camX - 20 || p.x > camX + width + 20 || p.y < camY - 20 || p.y > camY + height + 20) continue;
+                    const grad = ctx.createRadialGradient(p.x - this.radius / 3, p.y - this.radius / 3, this.radius / 5, p.x, p.y, this.radius);
+                    grad.addColorStop(0, this.c2); grad.addColorStop(1, this.c1);
+                    ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(p.x, p.y, this.radius, 0, 6.28); ctx.fill();
+                }
+                ctx.fillStyle = this.c1; ctx.beginPath(); ctx.arc(this.x, this.y, this.radius + 1, 0, 6.28); ctx.fill();
+                const es = this.radius * 0.35, lx = this.x + Math.cos(this.angle - 0.6) * this.radius * 0.5, rx = this.x + Math.cos(this.angle + 0.6) * this.radius * 0.5;
+                ctx.fillStyle = 'white'; ctx.beginPath(); ctx.arc(lx, this.y + Math.sin(this.angle - 0.6) * this.radius * 0.5, es, 0, 6.28); ctx.arc(rx, this.y + Math.sin(this.angle + 0.6) * this.radius * 0.5, es, 0, 6.28); ctx.fill();
+                ctx.fillStyle = 'black'; ctx.beginPath(); ctx.arc(lx + Math.cos(this.angle) * 2, this.y + Math.sin(this.angle - 0.6) * this.radius * 0.5 + Math.sin(this.angle) * 2, es / 2, 0, 6.28); ctx.arc(rx + Math.cos(this.angle) * 2, this.y + Math.sin(this.angle + 0.6) * this.radius * 0.5 + Math.sin(this.angle) * 2, es / 2, 0, 6.28); ctx.fill();
+            }
+        }
+
+        function spawnFood(x, y, val = 1) { foods.push({ x: x || Math.random() * WORLD_SIZE, y: y || Math.random() * WORLD_SIZE, val: val, r: val === 1 ? 6 : 9, c: `hsl(${Math.random() * 360},100%,60%)` }); }
+
+        function loop() {
+            if (!gameRunning) return;
+            player.update(); bots.forEach(b => b.update());
+
+            // Collisions
+            const checkEat = (s) => {
+                for (let i = foods.length - 1; i >= 0; i--) {
+                    const f = foods[i];
+                    if ((s.x - f.x) ** 2 + (s.y - f.y) ** 2 < (s.radius + f.r) ** 2) {
+                        s.length += f.val * 0.5; foods.splice(i, 1);
+                        if (s === player) { userCoins++; playSound('eat'); }
+                        if (foods.length < 1000) spawnFood();
+                    }
+                }
+            };
+            checkEat(player); bots.forEach(checkEat);
+            // Update current score
+            const currentScore = Math.floor(player.length * 10);
+            ui.score.innerText = currentScore;
+            // High score persistence
+            let storedHigh = parseInt(localStorage.getItem('highScore')) || 0;
+            if (currentScore > storedHigh) {
+                localStorage.setItem('highScore', currentScore);
+                storedHigh = currentScore;
+            }
+            ui.highScore.innerText = storedHigh;
+
+            const all = [player, ...bots];
+            for (let v of all) {
+                if (v.dead) continue;
+                for (let k of all) {
+                    if (k.dead || k === v || Math.abs(v.x - k.x) > 200) continue;
+                    let hit = false;
+                    for (let i = 0; i < k.path.length; i += 5) { if ((v.x - k.path[i].x) ** 2 + (v.y - k.path[i].y) ** 2 < (v.radius + k.radius * 0.7) ** 2) { hit = true; break; } }
+                    if (hit) {
+                        v.dead = true; if (v === player) { handleDeath(); return; }
+                        for (let p of v.path) if (Math.random() < 0.5) spawnFood(p.x, p.y, 3);
+                        if (v.isBot) { bots = bots.filter(b => b !== v); setTimeout(() => bots.push(new Snake(Math.random() * WORLD_SIZE, Math.random() * WORLD_SIZE, true)), 2000); }
+                        break;
+                    }
+                }
+            }
+
+            camX = player.x - width / 2; camY = player.y - height / 2;
+            ctx.fillStyle = '#050505'; ctx.fillRect(0, 0, width, height);
+            ctx.save(); ctx.translate(-camX, -camY);
+            ctx.strokeStyle = '#111'; ctx.lineWidth = 3; const gs = 100, sx = Math.floor(camX / gs) * gs, sy = Math.floor(camY / gs) * gs;
+            ctx.beginPath(); for (let x = sx; x < sx + width + gs; x += gs) { ctx.moveTo(x, sy); ctx.lineTo(x, sy + height + gs); } for (let y = sy; y < sy + height + gs; y += gs) { ctx.moveTo(sx, y); ctx.lineTo(sx + width + gs, y); } ctx.stroke();
+            ctx.strokeStyle = '#300'; ctx.lineWidth = 10; ctx.strokeRect(0, 0, WORLD_SIZE, WORLD_SIZE);
+            foods.forEach(f => { if (f.x > camX && f.x < camX + width && f.y > camY && f.y < camY + height) { ctx.fillStyle = f.c; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.28); ctx.fill(); } });
+            [player, ...bots].sort((a, b) => a.y - b.y).forEach(s => s.draw(ctx));
+            ctx.restore();
+            requestAnimationFrame(loop);
+        }
+    </script>
+</body>
+
+</html>
